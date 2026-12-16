@@ -7,6 +7,8 @@ create table if not exists subscribers (
   password_hash text not null,
   full_name text not null default '',
   date_of_birth date,
+  phone_number text,
+  marketing_consent boolean not null default false,
   stripe_customer_id text,
   stripe_subscription_id text,
   subscription_status text not null default 'none', -- none | trialing | active | past_due | canceled
@@ -14,8 +16,10 @@ create table if not exists subscribers (
   updated_at timestamptz not null default now()
 );
 
--- Run these two if the table already exists from an earlier version:
+-- Run these if the table already exists from an earlier version:
 alter table subscribers add column if not exists full_name text not null default '';
 alter table subscribers add column if not exists date_of_birth date;
+alter table subscribers add column if not exists phone_number text;
+alter table subscribers add column if not exists marketing_consent boolean not null default false;
 
 create index if not exists subscribers_stripe_customer_id_idx on subscribers (stripe_customer_id);

@@ -12,9 +12,16 @@ function isAtLeast18(dateOfBirth: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  const { email, password, fullName, dateOfBirth } = await req
+  const { email, password, fullName, dateOfBirth, phoneNumber, marketingConsent } = await req
     .json()
-    .catch(() => ({ email: "", password: "", fullName: "", dateOfBirth: "" }));
+    .catch(() => ({
+      email: "",
+      password: "",
+      fullName: "",
+      dateOfBirth: "",
+      phoneNumber: "",
+      marketingConsent: false,
+    }));
 
   if (typeof fullName !== "string" || fullName.trim().length < 2) {
     return NextResponse.json({ error: "Enter your full name." }, { status: 400 });
@@ -31,6 +38,16 @@ export async function POST(req: NextRequest) {
   if (!isAtLeast18(dateOfBirth)) {
     return NextResponse.json({ error: "You must be at least 18 to use SharkBot Alerts." }, { status: 400 });
   }
+  const cleanPhone = typeof phoneNumber === "string" ? phoneNumber.trim() : "";
+  const consent = marketingConsent === true;
+  // TCPA requires express consent before texting someone for marketing — so a
+  // phone number is only stored if they checked the consent box for it.
+  if (cleanPhone && !consent) {
+    return NextResponse.json(
+      { error: "Check the box to confirm you'd like text updates, or leave the phone number blank." },
+      { status: 400 }
+    );
+  }
 
   const existing = await findSubscriberByEmail(email);
   if (existing) {
@@ -38,7 +55,14 @@ export async function POST(req: NextRequest) {
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
-  const subscriber = await createSubscriber(email, passwordHash, fullName, dateOfBirth);
+  const subscriber = await createSubscriber(
+    email,
+    passwordHash,
+    fullName,
+    dateOfBirth,
+    cleanPhone || null,
+    consent
+  );
 
   const token = await createSession(subscriber.id);
   await setSessionCookie(token);

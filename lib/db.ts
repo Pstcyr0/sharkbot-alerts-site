@@ -30,6 +30,8 @@ export type Subscriber = {
   password_hash: string;
   full_name: string;
   date_of_birth: string | null;
+  phone_number: string | null;
+  marketing_consent: boolean;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   subscription_status: "none" | "trialing" | "active" | "past_due" | "canceled";
@@ -57,13 +59,45 @@ export async function createSubscriber(
   email: string,
   passwordHash: string,
   fullName: string,
-  dateOfBirth: string
+  dateOfBirth: string,
+  phoneNumber: string | null = null,
+  marketingConsent = false
 ): Promise<Subscriber> {
   const { rows } = await getPool().query<Subscriber>(
-    `insert into subscribers (email, password_hash, full_name, date_of_birth) values ($1, $2, $3, $4) returning *`,
-    [email.toLowerCase().trim(), passwordHash, fullName.trim(), dateOfBirth]
+    `insert into subscribers (email, password_hash, full_name, date_of_birth, phone_number, marketing_consent)
+     values ($1, $2, $3, $4, $5, $6) returning *`,
+    [
+      email.toLowerCase().trim(),
+      passwordHash,
+      fullName.trim(),
+      dateOfBirth,
+      phoneNumber ? phoneNumber.trim() : null,
+      marketingConsent,
+    ]
   );
   return rows[0];
+}
+
+// Every subscriber's contact info, newest first. Used only by the token-gated
+// /api/admin/export route — never exposed to subscribers themselves.
+export async function listSubscribersForExport(): Promise<
+  Pick<
+    Subscriber,
+    | "id"
+    | "email"
+    | "full_name"
+    | "phone_number"
+    | "marketing_consent"
+    | "subscription_status"
+    | "created_at"
+  >[]
+> {
+  const { rows } = await getPool().query(
+    `select id, email, full_name, phone_number, marketing_consent, subscription_status, created_at
+     from subscribers
+     order by created_at desc`
+  );
+  return rows;
 }
 
 export async function setStripeCustomerId(id: string, stripeCustomerId: string): Promise<void> {

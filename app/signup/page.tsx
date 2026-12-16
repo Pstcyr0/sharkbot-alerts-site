@@ -9,6 +9,8 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -19,13 +21,17 @@ export default function SignupPage() {
       setError("Passwords don't match.");
       return;
     }
+    if (phoneNumber.trim() && !marketingConsent) {
+      setError("Check the box below to confirm you'd like text updates, or leave the phone number blank.");
+      return;
+    }
     const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
     setLoading(true);
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, email, password, dateOfBirth }),
+        body: JSON.stringify({ fullName, email, password, dateOfBirth, phoneNumber, marketingConsent }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -122,6 +128,28 @@ export default function SignupPage() {
         <p className="muted" style={{ margin: 0, fontSize: 12 }}>
           You must be 18 or older to use SharkBot Alerts.
         </p>
+        <label>
+          Phone number <span className="muted">(optional)</span>
+          <input
+            type="tel"
+            autoComplete="tel"
+            placeholder="(555) 555-5555"
+            value={phoneNumber}
+            onChange={(e) => setPhoneNumber(e.target.value)}
+          />
+        </label>
+        <label style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+          <input
+            type="checkbox"
+            checked={marketingConsent}
+            onChange={(e) => setMarketingConsent(e.target.checked)}
+            style={{ marginTop: 3 }}
+          />
+          <span className="muted" style={{ fontSize: 13 }}>
+            Send me deals, promos and updates by email and text. Message/data rates may apply, reply
+            STOP to opt out anytime.
+          </span>
+        </label>
         {error && <p className="error">{error}</p>}
         <button type="submit" disabled={loading}>
           {loading ? "Setting up…" : "Continue to payment"}
