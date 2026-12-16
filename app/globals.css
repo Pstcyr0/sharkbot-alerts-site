@@ -1,0 +1,97 @@
+:root {
+  --bg: #090b11;
+  --panel: #10131c;
+  --line: rgba(255, 255, 255, 0.08);
+  --ink: #eef1fb;
+  --ink-bright: #f6f7fc;
+  --muted: #8b93a7;
+  --muted-dim: #6b7286;
+  --mint: #00f08a;
+  --red: #ff6f87;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  margin: 0;
+}
+
+a {
+  color: var(--mint);
+  text-decoration: none;
+}
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64px 24px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 32px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+input {
+  background: #0d0f17;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+button {
+  background: var(--mint);
+  color: #06110c;
+  font-weight: 700;
+  border: none;
+  border-radius: 6px;
+  padding: 13px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #30f7a6;
+}
+
+.error {
+  color: var(--red);
+  font-size: 13px;
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
