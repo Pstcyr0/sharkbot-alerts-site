@@ -4,6 +4,87 @@
 // copy of the design; the inline <style> only applies while this route is
 // mounted, so it doesn't leak into /login, /signup or /dashboard.
 
+import { fetchRecentAlerts, type RecentAlert } from "@/lib/sharkbot";
+
+// Without this, Next can prerender the page once at build time and freeze
+// the signal feed at whatever it fetched then — this forces a fresh render
+// (and a fresh fetchRecentAlerts call) on every request.
+export const dynamic = "force-dynamic";
+
+const STATUS_LABEL: Record<RecentAlert["targetStatus"], string> = {
+  REACHED: "Target reached",
+  TRACKING: "Tracking",
+  NOT_REACHED: "Not reached",
+  STOPPED_EARLY: "Stopped early",
+  UNCONFIRMED: "Unconfirmed",
+  NOT_RECORDED: "No target recorded",
+};
+
+const STATUS_COLOR: Record<RecentAlert["targetStatus"], string> = {
+  REACHED: "#00f08a",
+  TRACKING: "#5fb4ff",
+  NOT_REACHED: "#ff6f87",
+  STOPPED_EARLY: "#ffb020",
+  UNCONFIRMED: "#6b7286",
+  NOT_RECORDED: "#6b7286",
+};
+
+function timeAgo(iso: string) {
+  const ms = Date.now() - Date.parse(iso);
+  if (!Number.isFinite(ms) || ms < 0) return "just now";
+  const mins = Math.round(ms / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
+}
+
+// Builds the "LIVE SIGNAL FEED" panel rows as an HTML string. The data here
+// is entirely server-controlled (asset/side/status are a closed vocabulary
+// from the bot's own API, never free-text user input), so interpolating it
+// directly into the template is safe — nothing here is end-user-submitted.
+function renderSignalRows(alerts: RecentAlert[]): string {
+  if (!alerts.length) {
+    return `<p style="font-size: 14px; color: #8b93a7; padding: 28px; margin: 0; text-align: center;">No recorded calls in the last 24 hours yet — check back soon.</p>`;
+  }
+  return alerts
+    .map((alert, i) => {
+      const border = i === alerts.length - 1 ? "" : "border-bottom: 1px solid rgba(255,255,255,.06);";
+
+      // A call still open right now is the free, live edge the product sells —
+      // show that one's happening without revealing which asset/direction it
+      // is. Only completed calls get their full details on the public page.
+      if (alert.status === "LIVE") {
+        return `
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 22px; ${border}">
+            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+              <span class="mono" style="font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 5px; color: #5fb4ff; background: rgba(95,180,255,.1); flex-shrink: 0;">PENDING</span>
+              <span style="font-size: 13px; color: #8b93a7; white-space: nowrap;">Call in progress — sign in to see it live</span>
+            </div>
+            <span style="font-size: 16px; flex-shrink: 0;">🔒</span>
+          </div>`;
+      }
+
+      const sideColor = alert.side === "UP" ? "#00f08a" : "#ff6f87";
+      const sideBg = alert.side === "UP" ? "rgba(0,240,138,.1)" : "rgba(255,111,135,.1)";
+      const statusColor = STATUS_COLOR[alert.targetStatus];
+      const statusLabel = STATUS_LABEL[alert.targetStatus]
+        + (alert.targetStatus === "REACHED" && alert.targetGrossPercent !== null
+          ? ` (+${alert.targetGrossPercent.toFixed(1)}%)`
+          : "");
+      return `
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 22px; ${border}">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            <span class="mono" style="font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 5px; color: ${sideColor}; background: ${sideBg}; flex-shrink: 0;">${alert.asset} ${alert.side}</span>
+            <span style="font-size: 13px; color: #8b93a7; white-space: nowrap;">${timeAgo(alert.createdAt)}</span>
+          </div>
+          <span class="mono" style="font-size: 13px; font-weight: 600; color: ${statusColor}; text-align: right; flex-shrink: 0;">${statusLabel}</span>
+        </div>`;
+    })
+    .join("");
+}
+
 const styles = `
   .lp { background: #090b11; color: #eef1fb; font-family: 'Inter', system-ui, sans-serif; }
   .lp h1, .lp h2, .lp h3 { font-family: 'Space Grotesk', system-ui, sans-serif; margin: 0; }
@@ -19,7 +100,8 @@ const styles = `
   .lp .chip { border: 1px solid rgba(0,240,138,.35); color: #00f08a; background: rgba(0,240,138,.07); }
 `;
 
-const bodyHtml = `
+function bodyHtml(signalFeedHtml: string) {
+  return `
 <div style="width: 100%; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; background: #090b11;">
 
 <!-- NAV -->
@@ -125,6 +207,18 @@ const bodyHtml = `
       <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">84.8<span style="font-size: 22px; color: #6b7286;">%</span></span>
       <span style="font-size: 13px; color: #8b93a7;">212 wins / 38 losses, last 250 trades</span>
     </div>
+  </div>
+</div>
+
+<!-- LIVE SIGNAL FEED -->
+<div id="live-feed" style="max-width: 1180px; width: 100%; box-sizing: border-box; padding: 20px 32px 60px;">
+  <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 32px;">
+    <span class="mono" style="font-size: 11px; color: #00f08a; letter-spacing: .1em;">LIVE SIGNAL FEED</span>
+    <h2 style="font-size: 32px; color: #f6f7fc; letter-spacing: -.01em;">The last 5 calls, as they happened.</h2>
+    <p style="font-size: 15px; color: #8b93a7; max-width: 60ch; margin: 6px 0 0;">Pulled straight from the live bot, all three assets — not cherry-picked, not a highlight reel. A call still in progress shows as pending until it's yours to see.</p>
+  </div>
+  <div class="panel" style="border-radius: 10px; overflow: hidden;">
+    ${signalFeedHtml}
   </div>
 </div>
 
@@ -257,8 +351,12 @@ const bodyHtml = `
 
 </div>
 `;
+}
 
-export default function Home() {
+export default async function Home() {
+  const { alerts } = await fetchRecentAlerts(5);
+  const signalFeedHtml = renderSignalRows(alerts);
+
   return (
     <div className="lp">
       <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -268,7 +366,7 @@ export default function Home() {
         rel="stylesheet"
       />
       <style dangerouslySetInnerHTML={{ __html: styles }} />
-      <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+      <div dangerouslySetInnerHTML={{ __html: bodyHtml(signalFeedHtml) }} />
     </div>
   );
 }

@@ -72,6 +72,9 @@ export async function fetchRecentAlerts(limit = 5): Promise<{ alerts: RecentAler
       return { alerts: [], error: `Sharkbot API returned ${res.status} for recent alerts` };
     }
     const data = (await res.json()) as { alerts?: RecentAlert[] };
+    // Includes the currently-open contract (status "LIVE") if there is one —
+    // callers decide whether to show it in full (paid dashboard) or redacted
+    // (public landing page, which shouldn't leak a free live signal).
     return { alerts: (data.alerts ?? []).slice(0, limit) };
   } catch (err) {
     return { alerts: [], error: err instanceof Error ? err.message : "Failed to load recent alerts" };
