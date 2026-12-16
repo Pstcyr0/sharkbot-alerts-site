@@ -26,7 +26,10 @@ const bodyHtml = `
 <div style="width: 100%; box-sizing: border-box; border-bottom: 1px solid rgba(255,255,255,.08); position: sticky; top: 0; background: rgba(9,11,17,.92); backdrop-filter: blur(8px); z-index: 10;">
   <div style="max-width: 1180px; margin: 0 auto; box-sizing: border-box; padding: 18px 32px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between;">
     <div style="display: flex; align-items: center; gap: 10px;">
-      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M2 15c4-9 11-12 21-11-3 2-4 4-4 6 3 1 5 3 5 5-3-1-6-1-8 1-2-3-5-4-9-3 1 2 1 3-1 4-2-1-3-1-4 0 1-2 1-4 0-2z" fill="#00f08a"/></svg>
+      <svg width="26" height="26" viewBox="0 0 28 26" fill="none" aria-hidden="true">
+        <path d="M5 19 C7.5 10 11 4 15 2 C14 6.5 15 11 18.5 14.8 C20.5 17 23 18.5 25.5 19.2 C21 20.3 16 19.8 12.5 21.3 C10 22.4 7.5 22.3 4.5 21.6 C3.5 21.3 3.8 20.8 5 19 Z" fill="#00f08a"/>
+        <path d="M2 23.5 C 5.5 22.3 9 22.3 12.5 23.5" stroke="#6b7286" strokeWidth="1.4" fill="none" strokeLinecap="round"/>
+      </svg>
       <span class="mono" style="font-size: 15px; font-weight: 700; letter-spacing: .02em;">SHARKBOT ALERTS</span>
     </div>
     <div style="display: flex; gap: 28px; align-items: center; flex-wrap: wrap;">
