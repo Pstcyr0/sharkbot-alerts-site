@@ -28,6 +28,8 @@ export type Subscriber = {
   id: string;
   email: string;
   password_hash: string;
+  full_name: string;
+  date_of_birth: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   subscription_status: "none" | "trialing" | "active" | "past_due" | "canceled";
@@ -51,10 +53,15 @@ export async function findSubscriberById(id: string): Promise<Subscriber | null>
   return rows[0] ?? null;
 }
 
-export async function createSubscriber(email: string, passwordHash: string): Promise<Subscriber> {
+export async function createSubscriber(
+  email: string,
+  passwordHash: string,
+  fullName: string,
+  dateOfBirth: string
+): Promise<Subscriber> {
   const { rows } = await getPool().query<Subscriber>(
-    `insert into subscribers (email, password_hash) values ($1, $2) returning *`,
-    [email.toLowerCase().trim(), passwordHash]
+    `insert into subscribers (email, password_hash, full_name, date_of_birth) values ($1, $2, $3, $4) returning *`,
+    [email.toLowerCase().trim(), passwordHash, fullName.trim(), dateOfBirth]
   );
   return rows[0];
 }

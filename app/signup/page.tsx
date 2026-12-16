@@ -3,8 +3,10 @@
 import { useState } from "react";
 
 export default function SignupPage() {
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -16,7 +18,7 @@ export default function SignupPage() {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ fullName, email, password, dateOfBirth }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -47,10 +49,22 @@ export default function SignupPage() {
           7 days free. Card required, nothing charged until day 8.
         </p>
         <label>
+          Full name
+          <input
+            type="text"
+            required
+            minLength={2}
+            autoComplete="name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+          />
+        </label>
+        <label>
           Email
           <input
             type="email"
             required
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -61,10 +75,24 @@ export default function SignupPage() {
             type="password"
             required
             minLength={8}
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
+        <label>
+          Date of birth
+          <input
+            type="date"
+            required
+            autoComplete="bday"
+            value={dateOfBirth}
+            onChange={(e) => setDateOfBirth(e.target.value)}
+          />
+        </label>
+        <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+          You must be 18 or older to use SharkBot Alerts.
+        </p>
         {error && <p className="error">{error}</p>}
         <button type="submit" disabled={loading}>
           {loading ? "Setting up…" : "Continue to payment"}
