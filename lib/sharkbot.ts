@@ -58,16 +58,30 @@ export type RecentAlert = {
 };
 
 // GET /api/member-alerts — up to 12 of the bot's most recent recorded calls
-// across all three assets (not filtered by `asset`), newest first. No auth
-// header, same as /api/member-feed. Confirmed against
-// worker/index.ts's memberAlertsResponse() (Dec 2026).
+// across all three assets (not filtered by `asset`), newest first. The route
+// itself needs no app-level auth, but the Site is hosted behind ChatGPT
+// Sites' platform-level bot gate ("petbouncer"), which 401s any
+// server-to-server request lacking this header — same token the monitor
+// services use (Railway var SITES_BYPASS_TOKEN) as
+// `OAI-Sites-Authorization: Bearer <token>`. A real browser passes the gate's
+// challenge automatically, which is why this only fails for server-side
+// fetches, not when loaded in a browser. Confirmed against
+// worker/index.ts's memberAlertsResponse() and railway-monitor/index.ts's use
+// of SITES_BYPASS_TOKEN (Dec 2026).
 export async function fetchRecentAlerts(limit = 5): Promise<{ alerts: RecentAlert[]; error?: string }> {
   const base = process.env.SHARKBOT_API_BASE;
   if (!base) {
     return { alerts: [], error: "SHARKBOT_API_BASE is not configured." };
   }
+  const bypassToken = process.env.SITES_BYPASS_TOKEN;
+  if (!bypassToken) {
+    console.error("[fetchRecentAlerts] SITES_BYPASS_TOKEN is not set — the Site's bot gate will 401 every request.");
+  }
   try {
-    const res = await fetch(`${base}/api/member-alerts`, { cache: "no-store" });
+    const res = await fetch(`${base}/api/member-alerts`, {
+      cache: "no-store",
+      headers: bypassToken ? { "OAI-Sites-Authorization": `Bearer ${bypassToken}` } : undefined,
+    });
     if (!res.ok) {
       const bodyText = await res.text().catch(() => "");
       console.error(`[fetchRecentAlerts] ${res.status} from ${base}/api/member-alerts :: ${bodyText.slice(0, 300)}`);
