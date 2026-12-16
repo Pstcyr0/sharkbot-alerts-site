@@ -69,6 +69,8 @@ export async function fetchRecentAlerts(limit = 5): Promise<{ alerts: RecentAler
   try {
     const res = await fetch(`${base}/api/member-alerts`, { cache: "no-store" });
     if (!res.ok) {
+      const bodyText = await res.text().catch(() => "");
+      console.error(`[fetchRecentAlerts] ${res.status} from ${base}/api/member-alerts :: ${bodyText.slice(0, 300)}`);
       return { alerts: [], error: `Sharkbot API returned ${res.status} for recent alerts` };
     }
     const data = (await res.json()) as { alerts?: RecentAlert[] };
@@ -77,6 +79,7 @@ export async function fetchRecentAlerts(limit = 5): Promise<{ alerts: RecentAler
     // (public landing page, which shouldn't leak a free live signal).
     return { alerts: (data.alerts ?? []).slice(0, limit) };
   } catch (err) {
+    console.error(`[fetchRecentAlerts] fetch to ${base}/api/member-alerts threw:`, err);
     return { alerts: [], error: err instanceof Error ? err.message : "Failed to load recent alerts" };
   }
 }
