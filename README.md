@@ -62,3 +62,4 @@ logic — the dashboard reads data from the existing Sharkbot bot's member API
   alert cards / candlestick chart / win-rate history UI once the feed's
   exact shape is confirmed.
 - No password-reset flow yet.
+"# sharkbot-alerts-site" 
