@@ -32,6 +32,10 @@ export type Subscriber = {
   date_of_birth: string | null;
   phone_number: string | null;
   marketing_consent: boolean;
+  telegram_user_id: string | null;
+  telegram_username: string | null;
+  telegram_link_code: string | null;
+  telegram_link_code_expires: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   subscription_status: "none" | "trialing" | "active" | "past_due" | "canceled";
@@ -96,6 +100,85 @@ export async function listSubscribersForExport(): Promise<
     `select id, email, full_name, phone_number, marketing_consent, subscription_status, created_at
      from subscribers
      order by created_at desc`
+  );
+  return rows;
+}
+
+const TELEGRAM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, less copy-paste confusion
+const TELEGRAM_CODE_TTL_MINUTES = 30;
+
+function randomTelegramCode(): string {
+  let code = "";
+  for (let i = 0; i < 8; i++) {
+    code += TELEGRAM_CODE_ALPHABET[Math.floor(Math.random() * TELEGRAM_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+// Returns a fresh one-time code to link this subscriber's Telegram account,
+// reusing their current code if it's still valid instead of minting a new one
+// on every page load (the dashboard calls this every render).
+export async function getOrCreateTelegramLinkCode(subscriberId: string): Promise<string> {
+  const { rows } = await getPool().query<{ telegram_link_code: string | null; telegram_link_code_expires: string | null }>(
+    "select telegram_link_code, telegram_link_code_expires from subscribers where id = $1",
+    [subscriberId]
+  );
+  const existing = rows[0];
+  if (
+    existing?.telegram_link_code &&
+    existing.telegram_link_code_expires &&
+    new Date(existing.telegram_link_code_expires).getTime() > Date.now()
+  ) {
+    return existing.telegram_link_code;
+  }
+  const code = randomTelegramCode();
+  const expires = new Date(Date.now() + TELEGRAM_CODE_TTL_MINUTES * 60_000).toISOString();
+  await getPool().query(
+    "update subscribers set telegram_link_code = $2, telegram_link_code_expires = $3, updated_at = now() where id = $1",
+    [subscriberId, code, expires]
+  );
+  return code;
+}
+
+// Called by the Telegram bot when someone DMs /start <code>. Consumes the
+// code (one-time use) and records their Telegram account on the subscriber.
+export async function linkTelegramAccountByCode(
+  code: string,
+  telegramUserId: string,
+  telegramUsername: string | null
+): Promise<Subscriber | null> {
+  const { rows } = await getPool().query<Subscriber>(
+    `update subscribers
+     set telegram_user_id = $2,
+         telegram_username = $3,
+         telegram_link_code = null,
+         telegram_link_code_expires = null,
+         updated_at = now()
+     where telegram_link_code = $1
+       and telegram_link_code_expires > now()
+     returning *`,
+    [code.trim().toUpperCase(), telegramUserId, telegramUsername]
+  );
+  return rows[0] ?? null;
+}
+
+export async function findSubscriberByTelegramUserId(telegramUserId: string): Promise<Subscriber | null> {
+  const { rows } = await getPool().query<Subscriber>(
+    "select * from subscribers where telegram_user_id = $1",
+    [telegramUserId]
+  );
+  return rows[0] ?? null;
+}
+
+// Every subscriber who has linked a Telegram account, with just enough to
+// drive the bot's join-approval and periodic access sweep.
+export async function listTelegramRoster(): Promise<
+  Pick<Subscriber, "telegram_user_id" | "subscription_status" | "full_name" | "email">[]
+> {
+  const { rows } = await getPool().query(
+    `select telegram_user_id, subscription_status, full_name, email
+     from subscribers
+     where telegram_user_id is not null`
   );
   return rows;
 }

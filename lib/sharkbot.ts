@@ -37,3 +37,43 @@ export async function fetchAllMemberFeeds() {
   );
   return Object.fromEntries(entries) as Record<Asset, unknown>;
 }
+
+// A recent-signal record, as the bot's `/api/member-alerts` route returns it
+// (worker/member-alert-details.ts's `MemberAlert` shape). Kept loose/partial
+// here since this site only ever reads it, never writes it.
+export type RecentAlert = {
+  id: string;
+  asset: "BTC" | "ETH" | "SOL";
+  side: "UP" | "DOWN";
+  ticker: string;
+  createdAt: string;
+  closeTime: string;
+  status: "LIVE" | "ENDED" | string;
+  entryCents: number | null;
+  targetCents: number | null;
+  targetGrossPercent: number | null;
+  targetStatus: "NOT_RECORDED" | "REACHED" | "UNCONFIRMED" | "STOPPED_EARLY" | "NOT_REACHED" | "TRACKING";
+  exitBidCents: number | null;
+  exitAt: string | null;
+};
+
+// GET /api/member-alerts — up to 12 of the bot's most recent recorded calls
+// across all three assets (not filtered by `asset`), newest first. No auth
+// header, same as /api/member-feed. Confirmed against
+// worker/index.ts's memberAlertsResponse() (Dec 2026).
+export async function fetchRecentAlerts(limit = 5): Promise<{ alerts: RecentAlert[]; error?: string }> {
+  const base = process.env.SHARKBOT_API_BASE;
+  if (!base) {
+    return { alerts: [], error: "SHARKBOT_API_BASE is not configured." };
+  }
+  try {
+    const res = await fetch(`${base}/api/member-alerts`, { cache: "no-store" });
+    if (!res.ok) {
+      return { alerts: [], error: `Sharkbot API returned ${res.status} for recent alerts` };
+    }
+    const data = (await res.json()) as { alerts?: RecentAlert[] };
+    return { alerts: (data.alerts ?? []).slice(0, limit) };
+  } catch (err) {
+    return { alerts: [], error: err instanceof Error ? err.message : "Failed to load recent alerts" };
+  }
+}

@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getSessionSubscriberId } from "@/lib/auth";
 import { findSubscriberById } from "@/lib/db";
 import { fetchAllMemberFeeds } from "@/lib/sharkbot";
+import RecentSignals from "./recent-signals";
+import TelegramPanel from "./telegram-panel";
 
 const ACTIVE_STATUSES = new Set(["trialing", "active"]);
 
@@ -39,6 +41,10 @@ export default async function DashboardPage() {
           Status: <strong style={{ color: "#00f08a" }}>{subscriber!.subscription_status}</strong>
         </p>
       </div>
+
+      <TelegramPanel subscriber={subscriber!} />
+
+      <RecentSignals />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 20 }}>
         {(["BTC", "ETH", "SOL"] as const).map((asset) => {
