@@ -36,6 +36,7 @@ const bodyHtml = `
       <a href="#how" class="nav-link mono" style="font-size: 12px; letter-spacing: .04em;">HOW IT WORKS</a>
       <a href="#track-record" class="nav-link mono" style="font-size: 12px; letter-spacing: .04em;">TRACK RECORD</a>
       <a href="#pricing" class="nav-link mono" style="font-size: 12px; letter-spacing: .04em;">PRICING</a>
+      <a href="/login" class="nav-link mono" style="font-size: 12px; letter-spacing: .04em;">LOG IN</a>
       <a href="/signup" class="btn-primary mono" style="padding: 10px 18px; font-size: 12px; letter-spacing: .03em; border-radius: 3px;">START FREE TRIAL</a>
     </div>
   </div>
