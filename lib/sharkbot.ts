@@ -38,6 +38,60 @@ export async function fetchAllMemberFeeds() {
   return Object.fromEntries(entries) as Record<Asset, unknown>;
 }
 
+// Live win-rate summary per asset, from the bot's own settlement records —
+// used for the landing page's "Track Record" section so it never drifts from
+// what the bot has actually done. `/api/member-performance` buckets by
+// Eastern calendar day; `range=week` gives the last 7 days ending yesterday.
+// Also needs the OAI-Sites-Authorization bypass header for the same reason
+// as fetchRecentAlerts (see below): the Site's platform-level bot gate 401s
+// plain server-to-server requests.
+export type AssetTrackRecord = { wins: number; losses: number; rate: number | null };
+export type TrackRecord = {
+  byAsset: Record<Asset, AssetTrackRecord>;
+  periodLabel: string;
+  error?: string;
+};
+
+export async function fetchTrackRecord(): Promise<TrackRecord> {
+  const fallback: TrackRecord = {
+    byAsset: { BTC: { wins: 0, losses: 0, rate: null }, ETH: { wins: 0, losses: 0, rate: null }, SOL: { wins: 0, losses: 0, rate: null } },
+    periodLabel: "last 7 days",
+  };
+  const base = process.env.SHARKBOT_API_BASE;
+  if (!base) {
+    return { ...fallback, error: "SHARKBOT_API_BASE is not configured." };
+  }
+  const bypassToken = process.env.SITES_BYPASS_TOKEN;
+  try {
+    const res = await fetch(`${base}/api/member-performance?range=week`, {
+      cache: "no-store",
+      headers: bypassToken ? { "OAI-Sites-Authorization": `Bearer ${bypassToken}` } : undefined,
+    });
+    if (!res.ok) {
+      console.error(`[fetchTrackRecord] ${res.status} from ${base}/api/member-performance?range=week`);
+      return { ...fallback, error: `Sharkbot API returned ${res.status} for track record` };
+    }
+    const data = (await res.json()) as {
+      period?: { label?: string };
+      modes?: Array<{ id: string; byAsset: Record<string, { final: { wins: number; losses: number; rate: number | null } }> }>;
+    };
+    const standard = data.modes?.find((m) => m.id === "standard");
+    if (!standard) {
+      return { ...fallback, error: "Sharkbot API response did not include standard-mode results." };
+    }
+    const byAsset = Object.fromEntries(
+      ASSETS.map((asset) => {
+        const summary = standard.byAsset[asset]?.final;
+        return [asset, { wins: summary?.wins ?? 0, losses: summary?.losses ?? 0, rate: summary?.rate ?? null }];
+      })
+    ) as Record<Asset, AssetTrackRecord>;
+    return { byAsset, periodLabel: data.period?.label?.toLowerCase() ?? "last 7 days" };
+  } catch (err) {
+    console.error(`[fetchTrackRecord] fetch to ${base}/api/member-performance threw:`, err);
+    return { ...fallback, error: err instanceof Error ? err.message : "Failed to load track record" };
+  }
+}
+
 // A recent-signal record, as the bot's `/api/member-alerts` route returns it
 // (worker/member-alert-details.ts's `MemberAlert` shape). Kept loose/partial
 // here since this site only ever reads it, never writes it.

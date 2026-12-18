@@ -4,7 +4,11 @@
 // copy of the design; the inline <style> only applies while this route is
 // mounted, so it doesn't leak into /login, /signup or /dashboard.
 
-import { fetchRecentAlerts, type RecentAlert } from "@/lib/sharkbot";
+import { fetchRecentAlerts, fetchTrackRecord, type RecentAlert, type TrackRecord } from "@/lib/sharkbot";
+
+function fmtRate(rate: number | null): string {
+  return rate === null ? "—" : (rate * 100).toFixed(1);
+}
 
 // Without this, Next can prerender the page once at build time and freeze
 // the signal feed at whatever it fetched then — this forces a fresh render
@@ -100,7 +104,8 @@ const styles = `
   .lp .chip { border: 1px solid rgba(0,240,138,.35); color: #00f08a; background: rgba(0,240,138,.07); }
 `;
 
-function bodyHtml(signalFeedHtml: string) {
+function bodyHtml(signalFeedHtml: string, trackRecord: TrackRecord) {
+  const { byAsset, periodLabel } = trackRecord;
   return `
 <div style="width: 100%; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; background: #090b11;">
 
@@ -138,19 +143,19 @@ function bodyHtml(signalFeedHtml: string) {
   </div>
   <div style="flex: 1 1 360px; min-width: 300px;">
     <div class="panel" style="border-radius: 10px; padding: 26px; display: flex; flex-direction: column; gap: 18px;">
-      <div class="mono" style="font-size: 11px; color: #6b7286; letter-spacing: .08em;">LIVE WIN RATE · LAST 250 TRADES / ASSET</div>
+      <div class="mono" style="font-size: 11px; color: #6b7286; letter-spacing: .08em;">LIVE WIN RATE · ${periodLabel.toUpperCase()} / ASSET</div>
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;">
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <span class="mono" style="font-size: 11px; color: #6b7286;">BTC</span>
-          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">80.8%</span>
+          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.BTC.rate)}%</span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <span class="mono" style="font-size: 11px; color: #6b7286;">ETH</span>
-          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">78.4%</span>
+          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.ETH.rate)}%</span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <span class="mono" style="font-size: 11px; color: #6b7286;">SOL</span>
-          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">84.8%</span>
+          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.SOL.rate)}%</span>
         </div>
       </div>
       <div style="height: 1px; background: rgba(255,255,255,.08);"></div>
@@ -189,23 +194,23 @@ function bodyHtml(signalFeedHtml: string) {
   <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 40px;">
     <span class="mono" style="font-size: 11px; color: #00f08a; letter-spacing: .1em;">TRACK RECORD</span>
     <h2 style="font-size: 32px; color: #f6f7fc; letter-spacing: -.01em;">Real trades, not a demo account.</h2>
-    <p style="font-size: 15px; color: #8b93a7; max-width: 60ch; margin: 6px 0 0;">Pulled directly from the live signal history — the same numbers shown on the bot's own dashboard.</p>
+    <p style="font-size: 15px; color: #8b93a7; max-width: 60ch; margin: 6px 0 0;">Pulled directly from the live signal history — the same numbers shown on the bot's own dashboard, updated as every contract settles.</p>
   </div>
   <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;">
     <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 10px;">
       <span class="mono" style="font-size: 13px; color: #6b7286; letter-spacing: .06em;">BTC</span>
-      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">80.8<span style="font-size: 22px; color: #6b7286;">%</span></span>
-      <span style="font-size: 13px; color: #8b93a7;">202 wins / 48 losses, last 250 trades</span>
+      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">${fmtRate(byAsset.BTC.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></span>
+      <span style="font-size: 13px; color: #8b93a7;">${byAsset.BTC.wins} wins / ${byAsset.BTC.losses} losses, ${periodLabel}</span>
     </div>
     <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 10px;">
       <span class="mono" style="font-size: 13px; color: #6b7286; letter-spacing: .06em;">ETH</span>
-      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">78.4<span style="font-size: 22px; color: #6b7286;">%</span></span>
-      <span style="font-size: 13px; color: #8b93a7;">196 wins / 54 losses, last 250 trades</span>
+      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">${fmtRate(byAsset.ETH.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></span>
+      <span style="font-size: 13px; color: #8b93a7;">${byAsset.ETH.wins} wins / ${byAsset.ETH.losses} losses, ${periodLabel}</span>
     </div>
     <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 10px;">
       <span class="mono" style="font-size: 13px; color: #6b7286; letter-spacing: .06em;">SOL</span>
-      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">84.8<span style="font-size: 22px; color: #6b7286;">%</span></span>
-      <span style="font-size: 13px; color: #8b93a7;">212 wins / 38 losses, last 250 trades</span>
+      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">${fmtRate(byAsset.SOL.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></span>
+      <span style="font-size: 13px; color: #8b93a7;">${byAsset.SOL.wins} wins / ${byAsset.SOL.losses} losses, ${periodLabel}</span>
     </div>
   </div>
 </div>
@@ -354,7 +359,7 @@ function bodyHtml(signalFeedHtml: string) {
 }
 
 export default async function Home() {
-  const { alerts } = await fetchRecentAlerts(5);
+  const [{ alerts }, trackRecord] = await Promise.all([fetchRecentAlerts(5), fetchTrackRecord()]);
   const signalFeedHtml = renderSignalRows(alerts);
 
   return (
@@ -366,7 +371,7 @@ export default async function Home() {
         rel="stylesheet"
       />
       <style dangerouslySetInnerHTML={{ __html: styles }} />
-      <div dangerouslySetInnerHTML={{ __html: bodyHtml(signalFeedHtml) }} />
+      <div dangerouslySetInnerHTML={{ __html: bodyHtml(signalFeedHtml, trackRecord) }} />
     </div>
   );
 }
