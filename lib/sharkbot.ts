@@ -45,16 +45,32 @@ export async function fetchAllMemberFeeds() {
 // Also needs the OAI-Sites-Authorization bypass header for the same reason
 // as fetchRecentAlerts (see below): the Site's platform-level bot gate 401s
 // plain server-to-server requests.
-export type AssetTrackRecord = { wins: number; losses: number; rate: number | null };
+//
+// Two different rates are both worth showing, and they read very differently:
+// - `final`  — did the contract settle in the direction SharkBot called, at
+//              expiry (15 min later)? This is the "directional" win rate.
+// - `target` — did the trade hit SharkBot's actual scalp exit target before
+//              expiry? This is the "scalp" win rate, and the one that matches
+//              how the product is actually used (fast in, fast out — you
+//              exit at the target, you don't hold to expiry).
+export type AssetTrackRecord = {
+  final: { wins: number; losses: number; rate: number | null };
+  target: { hits: number; missed: number; rate: number | null };
+};
 export type TrackRecord = {
   byAsset: Record<Asset, AssetTrackRecord>;
   periodLabel: string;
   error?: string;
 };
 
+const EMPTY_ASSET_RECORD: AssetTrackRecord = {
+  final: { wins: 0, losses: 0, rate: null },
+  target: { hits: 0, missed: 0, rate: null },
+};
+
 export async function fetchTrackRecord(): Promise<TrackRecord> {
   const fallback: TrackRecord = {
-    byAsset: { BTC: { wins: 0, losses: 0, rate: null }, ETH: { wins: 0, losses: 0, rate: null }, SOL: { wins: 0, losses: 0, rate: null } },
+    byAsset: { BTC: EMPTY_ASSET_RECORD, ETH: EMPTY_ASSET_RECORD, SOL: EMPTY_ASSET_RECORD },
     periodLabel: "last 7 days",
   };
   const base = process.env.SHARKBOT_API_BASE;
@@ -73,7 +89,16 @@ export async function fetchTrackRecord(): Promise<TrackRecord> {
     }
     const data = (await res.json()) as {
       period?: { label?: string };
-      modes?: Array<{ id: string; byAsset: Record<string, { final: { wins: number; losses: number; rate: number | null } }> }>;
+      modes?: Array<{
+        id: string;
+        byAsset: Record<
+          string,
+          {
+            final: { wins: number; losses: number; rate: number | null };
+            target: { hits: number; missed: number; rate: number | null };
+          }
+        >;
+      }>;
     };
     const standard = data.modes?.find((m) => m.id === "standard");
     if (!standard) {
@@ -81,8 +106,22 @@ export async function fetchTrackRecord(): Promise<TrackRecord> {
     }
     const byAsset = Object.fromEntries(
       ASSETS.map((asset) => {
-        const summary = standard.byAsset[asset]?.final;
-        return [asset, { wins: summary?.wins ?? 0, losses: summary?.losses ?? 0, rate: summary?.rate ?? null }];
+        const summary = standard.byAsset[asset];
+        return [
+          asset,
+          {
+            final: {
+              wins: summary?.final?.wins ?? 0,
+              losses: summary?.final?.losses ?? 0,
+              rate: summary?.final?.rate ?? null,
+            },
+            target: {
+              hits: summary?.target?.hits ?? 0,
+              missed: summary?.target?.missed ?? 0,
+              rate: summary?.target?.rate ?? null,
+            },
+          },
+        ];
       })
     ) as Record<Asset, AssetTrackRecord>;
     return { byAsset, periodLabel: data.period?.label?.toLowerCase() ?? "last 7 days" };

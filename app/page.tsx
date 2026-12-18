@@ -143,23 +143,26 @@ function bodyHtml(signalFeedHtml: string, trackRecord: TrackRecord) {
   </div>
   <div style="flex: 1 1 360px; min-width: 300px;">
     <div class="panel" style="border-radius: 10px; padding: 26px; display: flex; flex-direction: column; gap: 18px;">
-      <div class="mono" style="font-size: 11px; color: #6b7286; letter-spacing: .08em;">LIVE WIN RATE · ${periodLabel.toUpperCase()} / ASSET</div>
+      <div class="mono" style="font-size: 11px; color: #6b7286; letter-spacing: .08em;">SCALP TARGET HIT RATE · ${periodLabel.toUpperCase()} / ASSET</div>
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;">
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <span class="mono" style="font-size: 11px; color: #6b7286;">BTC</span>
-          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.BTC.rate)}%</span>
+          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.BTC.target.rate)}%</span>
+          <span class="mono" style="font-size: 11px; color: #6b7286;">${fmtRate(byAsset.BTC.final.rate)}% final direction</span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <span class="mono" style="font-size: 11px; color: #6b7286;">ETH</span>
-          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.ETH.rate)}%</span>
+          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.ETH.target.rate)}%</span>
+          <span class="mono" style="font-size: 11px; color: #6b7286;">${fmtRate(byAsset.ETH.final.rate)}% final direction</span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <span class="mono" style="font-size: 11px; color: #6b7286;">SOL</span>
-          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.SOL.rate)}%</span>
+          <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.SOL.target.rate)}%</span>
+          <span class="mono" style="font-size: 11px; color: #6b7286;">${fmtRate(byAsset.SOL.final.rate)}% final direction</span>
         </div>
       </div>
       <div style="height: 1px; background: rgba(255,255,255,.08);"></div>
-      <p style="font-size: 13px; color: #8b93a7; line-height: 1.5; margin: 0;">Real results from the live Core/FLEX signal, not a simulation. Past performance never guarantees future results.</p>
+      <p style="font-size: 13px; color: #8b93a7; line-height: 1.5; margin: 0;">Scalp target hit = SharkBot's exit target was reached before expiry. Final direction = the contract settled the way SharkBot called, at expiry. Real results, not a simulation. Past performance never guarantees future results.</p>
     </div>
   </div>
 </div>
@@ -194,25 +197,53 @@ function bodyHtml(signalFeedHtml: string, trackRecord: TrackRecord) {
   <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 40px;">
     <span class="mono" style="font-size: 11px; color: #00f08a; letter-spacing: .1em;">TRACK RECORD</span>
     <h2 style="font-size: 32px; color: #f6f7fc; letter-spacing: -.01em;">Real trades, not a demo account.</h2>
-    <p style="font-size: 15px; color: #8b93a7; max-width: 60ch; margin: 6px 0 0;">Pulled directly from the live signal history — the same numbers shown on the bot's own dashboard, updated as every contract settles.</p>
+    <p style="font-size: 15px; color: #8b93a7; max-width: 60ch; margin: 6px 0 0;">Pulled directly from the live signal history — the same numbers shown on the bot's own dashboard, updated as every contract settles. Two rates, because they answer different questions.</p>
   </div>
   <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;">
-    <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 10px;">
+    <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 16px;">
       <span class="mono" style="font-size: 13px; color: #6b7286; letter-spacing: .06em;">BTC</span>
-      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">${fmtRate(byAsset.BTC.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></span>
-      <span style="font-size: 13px; color: #8b93a7;">${byAsset.BTC.wins} wins / ${byAsset.BTC.losses} losses, ${periodLabel}</span>
+      <div>
+        <div class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc; line-height: 1;">${fmtRate(byAsset.BTC.target.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></div>
+        <span style="font-size: 12px; color: #00f08a;">Scalp target hit</span>
+        <span style="font-size: 13px; color: #8b93a7; display: block;">${byAsset.BTC.target.hits} hit / ${byAsset.BTC.target.missed} missed, ${periodLabel}</span>
+      </div>
+      <div style="height: 1px; background: rgba(255,255,255,.08);"></div>
+      <div>
+        <div class="mono" style="font-size: 22px; font-weight: 700; color: #c7cbdb;">${fmtRate(byAsset.BTC.final.rate)}<span style="font-size: 13px; color: #6b7286;">%</span></div>
+        <span style="font-size: 12px; color: #6b7286;">Final direction</span>
+        <span style="font-size: 13px; color: #8b93a7; display: block;">${byAsset.BTC.final.wins} wins / ${byAsset.BTC.final.losses} losses, ${periodLabel}</span>
+      </div>
     </div>
-    <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 10px;">
+    <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 16px;">
       <span class="mono" style="font-size: 13px; color: #6b7286; letter-spacing: .06em;">ETH</span>
-      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">${fmtRate(byAsset.ETH.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></span>
-      <span style="font-size: 13px; color: #8b93a7;">${byAsset.ETH.wins} wins / ${byAsset.ETH.losses} losses, ${periodLabel}</span>
+      <div>
+        <div class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc; line-height: 1;">${fmtRate(byAsset.ETH.target.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></div>
+        <span style="font-size: 12px; color: #00f08a;">Scalp target hit</span>
+        <span style="font-size: 13px; color: #8b93a7; display: block;">${byAsset.ETH.target.hits} hit / ${byAsset.ETH.target.missed} missed, ${periodLabel}</span>
+      </div>
+      <div style="height: 1px; background: rgba(255,255,255,.08);"></div>
+      <div>
+        <div class="mono" style="font-size: 22px; font-weight: 700; color: #c7cbdb;">${fmtRate(byAsset.ETH.final.rate)}<span style="font-size: 13px; color: #6b7286;">%</span></div>
+        <span style="font-size: 12px; color: #6b7286;">Final direction</span>
+        <span style="font-size: 13px; color: #8b93a7; display: block;">${byAsset.ETH.final.wins} wins / ${byAsset.ETH.final.losses} losses, ${periodLabel}</span>
+      </div>
     </div>
-    <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 10px;">
+    <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 16px;">
       <span class="mono" style="font-size: 13px; color: #6b7286; letter-spacing: .06em;">SOL</span>
-      <span class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc;">${fmtRate(byAsset.SOL.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></span>
-      <span style="font-size: 13px; color: #8b93a7;">${byAsset.SOL.wins} wins / ${byAsset.SOL.losses} losses, ${periodLabel}</span>
+      <div>
+        <div class="mono" style="font-size: 44px; font-weight: 700; color: #f6f7fc; line-height: 1;">${fmtRate(byAsset.SOL.target.rate)}<span style="font-size: 22px; color: #6b7286;">%</span></div>
+        <span style="font-size: 12px; color: #00f08a;">Scalp target hit</span>
+        <span style="font-size: 13px; color: #8b93a7; display: block;">${byAsset.SOL.target.hits} hit / ${byAsset.SOL.target.missed} missed, ${periodLabel}</span>
+      </div>
+      <div style="height: 1px; background: rgba(255,255,255,.08);"></div>
+      <div>
+        <div class="mono" style="font-size: 22px; font-weight: 700; color: #c7cbdb;">${fmtRate(byAsset.SOL.final.rate)}<span style="font-size: 13px; color: #6b7286;">%</span></div>
+        <span style="font-size: 12px; color: #6b7286;">Final direction</span>
+        <span style="font-size: 13px; color: #8b93a7; display: block;">${byAsset.SOL.final.wins} wins / ${byAsset.SOL.final.losses} losses, ${periodLabel}</span>
+      </div>
     </div>
   </div>
+  <p style="font-size: 12px; color: #6b7286; max-width: 70ch; margin: 16px 0 0; line-height: 1.6;"><strong style="color: #8b93a7;">Scalp target hit</strong> = SharkBot's exit target was reached before the contract expired — the number that matters for how this bot is actually traded. <strong style="color: #8b93a7;">Final direction</strong> = whether the contract settled the way SharkBot called at expiry, 15 minutes later, whether or not you'd already exited.</p>
 </div>
 
 <!-- LIVE SIGNAL FEED -->
