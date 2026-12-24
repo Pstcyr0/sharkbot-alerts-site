@@ -83,7 +83,7 @@ function renderSignalRows(alerts: RecentAlert[]): string {
             <span class="mono" style="font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 5px; color: ${sideColor}; background: ${sideBg}; flex-shrink: 0;">${alert.asset} ${alert.side}</span>
             <span style="font-size: 13px; color: #8b93a7; white-space: nowrap;">${timeAgo(alert.createdAt)}</span>
           </div>
-          <span class="mono" style="font-size: 13px; font-weight: 600; color: ${statusColor}; text-align: right; flex-shrink: 0;">${statusLabel}</span>
+          <span class="mono" style="font-size: 13px; font-weight: 600; color: ${statusColor}; text-align: right; min-width: 0;">${statusLabel}</span>
         </div>`;
     })
     .join("");
