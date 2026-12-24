@@ -64,7 +64,7 @@ function renderSignalRows(alerts: RecentAlert[]): string {
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 22px; ${border}">
             <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
               <span class="mono" style="font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 5px; color: #5fb4ff; background: rgba(95,180,255,.1); flex-shrink: 0;">PENDING</span>
-              <span style="font-size: 13px; color: #8b93a7; white-space: nowrap;">Call in progress — sign in to see it live</span>
+              <span style="font-size: 13px; color: #8b93a7;">Call in progress — sign in to see it live</span>
             </div>
             <span style="font-size: 16px; flex-shrink: 0;">🔒</span>
           </div>`;
@@ -102,6 +102,9 @@ const styles = `
   .lp .nav-link:hover { color: #eef1fb; }
   .lp .panel { background: #10131c; border: 1px solid rgba(255,255,255,.08); }
   .lp .chip { border: 1px solid rgba(0,240,138,.35); color: #00f08a; background: rgba(0,240,138,.07); }
+  @media (max-width: 680px) {
+    .lp .grid-3 { grid-template-columns: 1fr !important; }
+  }
 `;
 
 function bodyHtml(signalFeedHtml: string, trackRecord: TrackRecord) {
@@ -144,8 +147,8 @@ function bodyHtml(signalFeedHtml: string, trackRecord: TrackRecord) {
   <div style="flex: 1 1 360px; min-width: 300px;">
     <div class="panel" style="border-radius: 10px; padding: 26px; display: flex; flex-direction: column; gap: 18px;">
       <div class="mono" style="font-size: 11px; color: #6b7286; letter-spacing: .08em;">SCALP TARGET HIT RATE · ${periodLabel.toUpperCase()} / ASSET</div>
-      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;">
-        <div style="display: flex; flex-direction: column; gap: 6px;">
+      <div class="grid-3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;">
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
           <span class="mono" style="font-size: 11px; color: #6b7286;">BTC</span>
           <span class="mono" style="font-size: 30px; font-weight: 700; color: #00f08a;">${fmtRate(byAsset.BTC.target.rate)}%</span>
           <span class="mono" style="font-size: 11px; color: #6b7286;">${fmtRate(byAsset.BTC.final.rate)}% final direction</span>
@@ -173,7 +176,7 @@ function bodyHtml(signalFeedHtml: string, trackRecord: TrackRecord) {
     <span class="mono" style="font-size: 11px; color: #00f08a; letter-spacing: .1em;">HOW IT WORKS</span>
     <h2 style="font-size: 32px; color: #f6f7fc; letter-spacing: -.01em;">Three steps, every fifteen minutes.</h2>
   </div>
-  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;">
+  <div class="grid-3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;">
     <div class="panel" style="border-radius: 10px; padding: 28px; display: flex; flex-direction: column; gap: 12px;">
       <span class="mono" style="font-size: 12px; color: #00f08a;">01</span>
       <h3 style="font-size: 18px; color: #f6f7fc;">It searches the waters</h3>
@@ -199,7 +202,7 @@ function bodyHtml(signalFeedHtml: string, trackRecord: TrackRecord) {
     <h2 style="font-size: 32px; color: #f6f7fc; letter-spacing: -.01em;">Real trades, not a demo account.</h2>
     <p style="font-size: 15px; color: #8b93a7; max-width: 60ch; margin: 6px 0 0;">Pulled directly from the live signal history — the same numbers shown on the bot's own dashboard, updated as every contract settles. Two rates, because they answer different questions.</p>
   </div>
-  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;">
+  <div class="grid-3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px;">
     <div class="panel" style="border-radius: 10px; padding: 30px; display: flex; flex-direction: column; gap: 16px;">
       <span class="mono" style="font-size: 13px; color: #6b7286; letter-spacing: .06em;">BTC</span>
       <div>
